@@ -14,7 +14,7 @@ A lightweight .NET library for reading Apple Disk Copy 4.2 (.dc42) disk image fi
 - Verify data and tag checksums
 - Access image metadata (name, encoding, sizes)
 - Support for .NET 10
-- Zero external dependencies
+- Depends only on [MacTypes](https://github.com/hughbe/MacTypes) and the MacOSRoman package it uses
 
 ## Installation
 
@@ -94,8 +94,7 @@ The main class for reading Disk Copy 4.2 images.
 
 Contains the Disk Copy 4.2 image header metadata:
 
-- `ImageName` - Name of the disk image as a `String63` inline array (up to 63 characters, zero-alloc)
-- `ImageNameLength` - Length of the image name
+- `ImageName` - Name of the disk image as a `Str63` from [MacTypes](https://github.com/hughbe/MacTypes): the length byte and up to 63 bytes of Mac OS Roman text, without allocating
 - `DataSize` - Size of the disk data in bytes
 - `TagSize` - Size of the tag data in bytes
 - `DataChecksum` - Checksum of the disk data
@@ -104,13 +103,16 @@ Contains the Disk Copy 4.2 image header metadata:
 - `Format` - Format byte
 - `MagicNumber` - Magic number for format verification (0x0100)
 
-### String63
+### MfsTag
 
-A fixed-size `[InlineArray(63)]` struct for storing Disk Copy image names without heap allocation. Implements `ISpanFormattable` and `IEquatable<String63>`, and has an implicit conversion to `string`.
+The 12-byte tag of a block on an MFS disk:
 
-### DiskCopyTimestamp
-
-A lightweight struct representing a MacOS timestamp (seconds since January 1, 1904). Used by `MfsTag` to defer `DateTime` conversion until needed via `ToDateTime()`. Implements `IEquatable`, `IComparable`, and `IFormattable`, and has an implicit conversion to `DateTime`.
+- `FileNumber` - Number of the file the block belongs to
+- `Flags` - The tag's flags
+- `LogicalBlockNumber` - The block's number within the file
+- `LastModificationDate` - When the file was last changed, as a `MacTimestamp` from MacTypes. `ToDateTime()` gives the
+  wall-clock time the Mac stored, as a `DateTime` of `Unspecified` kind, since classic Mac OS recorded local time with
+  no time zone.
 
 ### DiskEncoding
 
@@ -168,14 +170,15 @@ Run benchmarks using BenchmarkDotNet:
 dotnet run --project benchmarks/DiskCopyReader.Benchmarks.csproj -c Release
 ```
 
-Results on Apple M4, .NET 9.0:
+Results on an Apple M4 with .NET 10, measured while the machine was heavily loaded (load average around 50), so an idle
+machine runs faster:
 
 | Method                                | Mean          | Allocated |
 |-------------------------------------- |--------------:|----------:|
-| Read DiskCopy42Image                  |  38,134.21 ns |  820081 B |
-| Calculate checksum                    | 204,283.65 ns |       0 B |
-| Parse header (String63, zero-alloc)   |      12.24 ns |       0 B |
-| Parse header (string, allocating)     |      14.29 ns |      56 B |
+| Read DiskCopy42Image                  | 272,300 ns    | 819,644 B |
+| Calculate checksum                    | 487,241 ns    |       0 B |
+| Parse header (Str63, zero-alloc)      |      45.64 ns |       0 B |
+| Parse header (string, allocating)     |      48.78 ns |      56 B |
 
 ## Requirements
 

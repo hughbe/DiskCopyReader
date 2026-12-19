@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using MacTypes;
 
 namespace DiskCopyReader;
 
@@ -14,14 +15,9 @@ public readonly struct DC42Header
     public const int Size = 84;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="DC42Header"/> struct.
+    /// Gets the image name: a length byte, then up to 63 bytes of Mac OS Roman text.
     /// </summary>
-    public byte ImageNameLength { get; }
-
-    /// <summary>
-    /// Gets the image name.
-    /// </summary>
-    public String63 ImageName { get; }
+    public Str63 ImageName { get; }
 
     /// <summary>
     /// Gets the data size in bytes.
@@ -72,18 +68,14 @@ public readonly struct DC42Header
 
         int offset = 0;
 
-        // Length of image name string ('Pascal name length')
-        ImageNameLength = data[offset];
-        offset += 1;
-
-        if (ImageNameLength > 63)
+        // Image name: a length byte, then 63 bytes of text padded with NULs ('Pascal name')
+        if (data[offset] > Str63.Capacity)
         {
             throw new ArgumentException("Invalid DC42 image: image name length exceeds maximum.", nameof(data));
         }
 
-        // Image name, in ascii, padded with NULs
-        ImageName = new String63(data.Slice(offset, ImageNameLength));
-        offset += 63;
+        ImageName = new Str63(data.Slice(offset, Str63.Size));
+        offset += Str63.Size;
 
         // Data size in bytes (of block starting at 0x54)
         DataSize = BinaryPrimitives.ReadUInt32BigEndian(data.Slice(offset, 4));
