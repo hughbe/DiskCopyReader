@@ -13,7 +13,7 @@ A lightweight .NET library for reading Apple Disk Copy 4.2 (.dc42) disk image fi
 - Extract raw disk data and tag data
 - Verify data and tag checksums
 - Access image metadata (name, encoding, sizes)
-- Support for .NET 9.0
+- Support for .NET 10
 - Zero external dependencies
 
 ## Installation
@@ -179,7 +179,7 @@ Results on Apple M4, .NET 9.0:
 
 ## Requirements
 
-- .NET 9.0 or later
+- .NET 10 or later
 
 ## Releasing
 
