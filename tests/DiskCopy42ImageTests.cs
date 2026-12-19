@@ -71,4 +71,18 @@ public class DiskCopy42ImageTests
 
         return name;
     }
+
+    [Fact]
+    public void String63_MacOSRomanName_DecodesTheSameEverywhere()
+    {
+        // "Excel™ 1.5", with the trade mark sign as Mac OS Roman byte 0xAA.
+        var name = new String63([.. "Excel"u8, 0xAA, .. " 1.5"u8]);
+
+        Assert.Equal("Excel™ 1.5", name.ToString());
+        Span<char> chars = stackalloc char[String63.Size];
+        Assert.True(name.TryFormat(chars, out int written));
+        Assert.Equal("Excel™ 1.5", chars[..written].ToString());
+        Assert.True(name.Equals("Excel™ 1.5"));
+        Assert.False(name.Equals("Excel\u00AA 1.5"));
+    }
 }
