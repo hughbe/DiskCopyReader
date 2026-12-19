@@ -4,14 +4,12 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using BenchmarkDotNet.Attributes;
-using BenchmarkDotNet.Jobs;
 using DiskCopyReader;
 using DiskCopyReader.Utilities;
 
 namespace DiskCopyReader.Benchmarks;
 
 [MemoryDiagnoser]
-[SimpleJob(RuntimeMoniker.Net90)]
 public class DiskCopyBenchmarks
 {
     private byte[] _fileBytes = null!;
@@ -22,7 +20,7 @@ public class DiskCopyBenchmarks
     public void Setup()
     {
         // Use an 800K GCR disk (819,200 bytes of image data) for benchmarking.
-        _fileBytes = File.ReadAllBytes(Path.Combine("Samples", "DART 1.5.3.image"));
+        _fileBytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Samples", "DART 1.5.3.image"));
 
         // Pre-parse once to extract the image data for isolated checksum benchmarks.
         using var stream = new MemoryStream(_fileBytes);
@@ -47,9 +45,9 @@ public class DiskCopyBenchmarks
     [Benchmark(Description = "Calculate checksum")]
     public uint Checksum() => DiskCopyChecksum.Calculate(_imageData);
 
-    // ── Header parse: String63 (current) vs string (old) ────────────────
+    // ── Header parse: Str63 (current) vs string (old) ───────────────────
 
-    [Benchmark(Baseline = true, Description = "Parse header (String63, zero-alloc)")]
+    [Benchmark(Baseline = true, Description = "Parse header (Str63, zero-alloc)")]
     public DC42Header ParseHeader() => new DC42Header(_headerBytes);
 
     [Benchmark(Description = "Parse header (string, allocating)")]

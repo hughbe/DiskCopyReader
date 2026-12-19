@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using MacTypes;
 
 namespace DiskCopyReader;
 
@@ -29,9 +30,9 @@ public readonly struct MfsTag
     public ushort LogicalBlockNumber { get; }
 
     /// <summary>
-    /// Gets the last modification date of the file.
+    /// Gets the last modification date of the file, in the local time of the Mac that wrote it.
     /// </summary>
-    public DiskCopyTimestamp LastModificationDate { get; }
+    public MacTimestamp LastModificationDate { get; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MfsTag"/> struct.
@@ -56,8 +57,8 @@ public readonly struct MfsTag
         LogicalBlockNumber = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(offset, 2));
         offset += 2;
 
-        LastModificationDate = new DiskCopyTimestamp(data.Slice(offset, 4));
-        offset += 4;
+        LastModificationDate = new MacTimestamp(data.Slice(offset, MacTimestamp.Size));
+        offset += MacTimestamp.Size;
 
         Debug.Assert(offset == data.Length, "Did not consume all bytes of MFS tag.");
     }

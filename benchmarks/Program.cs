@@ -1,4 +1,4 @@
 using BenchmarkDotNet.Running;
 using DiskCopyReader.Benchmarks;
 
-BenchmarkRunner.Run<DiskCopyBenchmarks>();
+BenchmarkRunner.Run<DiskCopyBenchmarks>(args: args);

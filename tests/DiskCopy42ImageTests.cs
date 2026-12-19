@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿using System.Buffers.Binary;
+using System.Diagnostics;
+using MacTypes;
 
 namespace DiskCopyReader.Tests;
 
@@ -73,16 +75,74 @@ public class DiskCopy42ImageTests
     }
 
     [Fact]
-    public void String63_MacOSRomanName_DecodesTheSameEverywhere()
+    public void Header_MacOSRomanName_DecodesTheSameEverywhere()
     {
         // "Excel™ 1.5", with the trade mark sign as Mac OS Roman byte 0xAA.
-        var name = new String63([.. "Excel"u8, 0xAA, .. " 1.5"u8]);
+        var header = new DC42Header(CreateHeader([.. "Excel"u8, 0xAA, .. " 1.5"u8]));
+        Str63 name = header.ImageName;
 
+        Assert.Equal(10, name.Length);
         Assert.Equal("Excel™ 1.5", name.ToString());
-        Span<char> chars = stackalloc char[String63.Size];
+        Span<char> chars = stackalloc char[Str63.Capacity];
         Assert.True(name.TryFormat(chars, out int written));
         Assert.Equal("Excel™ 1.5", chars[..written].ToString());
         Assert.True(name.Equals("Excel™ 1.5"));
         Assert.False(name.Equals("Excel\u00AA 1.5"));
+    }
+
+    [Fact]
+    public void Header_NameWithNul_KeepsTheLengthBytesCount()
+    {
+        // The length byte counts the text, so a NUL inside it is part of the name.
+        var header = new DC42Header(CreateHeader([.. "A"u8, 0, .. "B"u8]));
+
+        Assert.Equal(3, header.ImageName.Length);
+        Assert.Equal("A\0B", header.ImageName.ToString());
+    }
+
+    [Fact]
+    public void Header_NameLongerThan63_ThrowsArgumentException()
+    {
+        byte[] data = CreateHeader("Disk"u8);
+        data[0] = Str63.Capacity + 1;
+
+        Assert.Throws<ArgumentException>("data", () => new DC42Header(data));
+    }
+
+    [Fact]
+    public void Header_MaximumLengthName_ReadsAll63Bytes()
+    {
+        byte[] text = new byte[Str63.Capacity];
+        text.AsSpan().Fill((byte)'x');
+        var header = new DC42Header(CreateHeader(text));
+
+        Assert.Equal(new string('x', Str63.Capacity), header.ImageName.ToString());
+    }
+
+    [Fact]
+    public void MfsTag_LastModificationDate_IsWallClockTime()
+    {
+        byte[] data = new byte[MfsTag.Size];
+        // 1984-01-24 09:30:00 is 2,526,629,400 seconds after 1904-01-01 00:00:00.
+        BinaryPrimitives.WriteUInt32BigEndian(data.AsSpan(8), 2_526_629_400);
+        var tag = new MfsTag(data);
+
+        DateTime date = tag.LastModificationDate.ToDateTime();
+        Assert.Equal(new DateTime(1984, 1, 24, 9, 30, 0), date);
+        Assert.Equal(DateTimeKind.Unspecified, date.Kind);
+        Assert.Equal("1984-01-24T09:30:00", tag.LastModificationDate.ToString());
+    }
+
+    // An 800K GCR header with the given image name.
+    private static byte[] CreateHeader(ReadOnlySpan<byte> name)
+    {
+        byte[] data = new byte[DC42Header.Size];
+        data[0] = (byte)name.Length;
+        name.CopyTo(data.AsSpan(1));
+        BinaryPrimitives.WriteUInt32BigEndian(data.AsSpan(64), 819_200);
+        data[80] = (byte)DiskEncoding.GCR800k;
+        data[81] = (byte)DiskFormat.Mac800k;
+        BinaryPrimitives.WriteUInt16BigEndian(data.AsSpan(82), 0x0100);
+        return data;
     }
 }

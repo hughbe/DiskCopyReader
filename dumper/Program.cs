@@ -40,7 +40,7 @@ sealed class ExtractCommand : AsyncCommand<ExtractSettings>
         var input = new FileInfo(settings.Input);
         if (!input.Exists)
         {
-            AnsiConsole.MarkupLine($"[red]Input file not found[/]: {input.FullName}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Input file not found[/]: {input.FullName}");
             return -1;
         }
 
@@ -52,12 +52,12 @@ sealed class ExtractCommand : AsyncCommand<ExtractSettings>
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLine($"[red]Failed to read Disk Copy image[/]: {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Failed to read Disk Copy image[/]: {ex.Message}");
             return -1;
         }
 
         // Display header information
-        AnsiConsole.MarkupLine($"[green]Image Name[/]: {image.Header.ImageName}");
+        AnsiConsole.MarkupLineInterpolated($"[green]Image Name[/]: {image.Header.ImageName.ToString()}");
         AnsiConsole.MarkupLine($"[green]Disk Encoding[/]: {image.Header.Encoding}");
         AnsiConsole.MarkupLine($"[green]Disk Format[/]: {image.Header.Format}");
         AnsiConsole.MarkupLine($"[green]Data Size[/]: {image.Header.DataSize} bytes");
@@ -110,7 +110,7 @@ sealed class ExtractCommand : AsyncCommand<ExtractSettings>
             AnsiConsole.MarkupLine($"Wrote tags: {Path.GetFileName(tagPath)} ({image.TagData.Length} bytes)");
         }
 
-        AnsiConsole.MarkupLine($"[green]Extraction complete[/]: {outputDir.FullName}");
+        AnsiConsole.MarkupLineInterpolated($"[green]Extraction complete[/]: {outputDir.FullName}");
         return 0;
     }
 
